@@ -75,7 +75,6 @@ urlpatterns = [
     path("settings/", admin_views.settings_view, name="settings"),
     path('operator/edit-plan/<uuid:plan_id>/', admin_views.operator_edit_plan, name='operator_edit_plan'),
     # در urls.py
-    path('expert/update-plan-status/<int:plan_id>/', admin_views.expert_update_plan_status, name='expert_update_plan_status'),
-    path('export-arcgis-csv/', admin_views.export_arcgis_csv, name='export_arcgis_csv'),
+    path('expert/update-plan-status/<uuid:plan_id>/', admin_views.expert_update_plan_status, name='expert_update_plan_status'),
     path('export-arcgis-csv/', admin_views.export_arcgis_csv, name='export_arcgis_csv'),
 ]

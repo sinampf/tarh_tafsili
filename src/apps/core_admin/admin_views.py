@@ -6,16 +6,15 @@ from django.http import HttpResponse, JsonResponse, HttpResponseRedirect
 from django.contrib.auth.decorators import login_required, user_passes_test
 from django import forms
 from django.views.decorators.csrf import csrf_protect, csrf_exempt
-from django.views.decorators.http import require_POST
 from django.db.models import Count, Q
 from django.core.paginator import Paginator, EmptyPage, PageNotAnInteger
-from django.core.files.storage import default_storage
-from django.core.files.base import ContentFile
 from django.utils import timezone
 from django.contrib.gis.geos import Point
 from django.contrib import admin
 from django.contrib.auth.admin import UserAdmin
 from datetime import datetime, timedelta
+from django.core.cache import cache
+from django.db import connection
 import csv
 import json
 import os
@@ -39,6 +38,25 @@ def log_action(request, action, details=""):
     # بعداً می‌تونی به دیتابیس اضافه کنی
 
 
+def optimized_pagination(queryset, request, items_per_page=10):
+    """صفحه‌بندی بهینه با کش"""
+    page = request.GET.get('page', 1)
+    cache_key = f"pagination_{queryset.model.__name__}_{hash(str(queryset.query))}_{page}"
+
+    cached_data = cache.get(cache_key)
+    if cached_data:
+        return cached_data
+
+    paginator = Paginator(queryset, items_per_page)
+    try:
+        page_obj = paginator.page(page)
+    except PageNotAnInteger:
+        page_obj = paginator.page(1)
+    except EmptyPage:
+        page_obj = paginator.page(paginator.num_pages)
+
+    cache.set(cache_key, page_obj, 60)  # کش 1 دقیقه
+    return page_obj
 def get_client_ip(request):
     """دریافت آی پی کاربر"""
     x_forwarded_for = request.META.get('HTTP_X_FORWARDED_FOR')
@@ -178,187 +196,130 @@ def expert_dashboard(request):
     if not request.user.groups.filter(name='expert').exists():
         messages.error(request, "دسترسی غیرمجاز")
         return redirect('core_admin:expert_login')
-    # دریافت فیلترها
-    filter_project = request.GET.get('project')
-    filter_operator = request.GET.get('operator')
-    filter_status = request.GET.get('status')
-    filter_date_from = request.GET.get('date_from')
-    filter_date_to = request.GET.get('date_to')
 
-    # ساخت کوئری پایه برای قطعات (Features)
-    features = Feature.objects.all().select_related('project', 'operator').order_by('-recorded_at')
+    # دریافت فیلترها
+    filters = {
+        'project': request.GET.get('project'),
+        'operator': request.GET.get('operator'),
+        'status': request.GET.get('status'),
+        'date_from': request.GET.get('date_from'),
+        'date_to': request.GET.get('date_to'),
+    }
+
+    page = request.GET.get('page', 1)
+
+    # حذف فیلترهای خالی
+    active_filters = {k: v for k, v in filters.items() if v}
+
+    # کلید کش
+    cache_key = f"expert_dashboard_{hash(frozenset(active_filters.items()))}_{page}"
+    cached_response = cache.get(cache_key)
+
+    if cached_response:
+        return cached_response
+
+    # ساخت کوئری با select_related
+    features = Feature.objects.select_related('project', 'operator').only(
+        'id', 'feature_id', 'project__name', 'operator__username',
+        'operator__first_name', 'operator__last_name', 'land_use',
+        'area_sqm', 'recorded_at', 'status', 'photo', 'review_note'
+    ).order_by('-recorded_at')
 
     # اعمال فیلترها
-    if filter_project:
-        features = features.filter(project_id=filter_project)
-    if filter_operator:
-        features = features.filter(operator_id=filter_operator)
-    if filter_status:
-        features = features.filter(status=filter_status)
-    if filter_date_from:
-        features = features.filter(recorded_at__date__gte=filter_date_from)
-    if filter_date_to:
-        features = features.filter(recorded_at__date__lte=filter_date_to)
+    if filters['project']:
+        features = features.filter(project_id=filters['project'])
+    if filters['operator']:
+        features = features.filter(operator_id=filters['operator'])
+    if filters['status']:
+        features = features.filter(status=filters['status'])
+    if filters['date_from']:
+        features = features.filter(recorded_at__date__gte=filters['date_from'])
+    if filters['date_to']:
+        features = features.filter(recorded_at__date__lte=filters['date_to'])
 
-    # آمار قطعات
-    total_features = features.count()
-    pending_features = features.filter(status='submitted').count()
-    approved_features = features.filter(status='approved').count()
-    rejected_features = features.filter(status='rejected').count()
+    # آمار با یکبار کوئری
+    stats = features.aggregate(
+        total=Count('id'),
+        pending=Count('id', filter=Q(status='submitted')),
+        approved=Count('id', filter=Q(status='approved')),
+        rejected=Count('id', filter=Q(status='rejected'))
+    )
 
-    # آمار طرح‌ها (از ProjectPlan)
-    total_tafsili = ProjectPlan.objects.filter(plan_type='tafsili', status='approved').count()
-    total_momayezi = ProjectPlan.objects.filter(plan_type='momayezi', status='approved').count()
+    # صفحه‌بندی (10 تا در هر صفحه برای سرعت بیشتر)
+    paginator = Paginator(features, 10)
+    try:
+        features_page = paginator.page(page)
+    except (PageNotAnInteger, EmptyPage):
+        features_page = paginator.page(1)
 
-    # صفحه‌بندی قطعات
-    paginator = Paginator(features, 20)
-    page = request.GET.get('page', 1)
-    features_page = paginator.get_page(page)
+    # آمار طرح‌ها (کش 30 دقیقه)
+    plans_stats_cache = cache.get('plans_stats')
+    if not plans_stats_cache:
+        plans_stats_cache = {
+            'total_tafsili': ProjectPlan.objects.filter(plan_type='tafsili', status='approved').count(),
+            'total_momayezi': ProjectPlan.objects.filter(plan_type='momayezi', status='approved').count(),
+        }
+        cache.set('plans_stats', plans_stats_cache, 1800)
 
-    # لیست پروژه‌ها و اپراتورها برای فیلتر
-    projects = Project.objects.filter(is_active=True)
-    operators = User.objects.filter(groups__name='operator')
+    # لیست‌های فیلتر (کش 1 ساعت)
+    lists_cache_key = "filter_lists"
+    lists_data = cache.get(lists_cache_key)
+    if not lists_data:
+        lists_data = {
+            'projects': Project.objects.filter(is_active=True).only('id', 'name'),
+            'operators': User.objects.filter(groups__name='operator').only('id', 'username', 'first_name', 'last_name'),
+        }
+        cache.set(lists_cache_key, lists_data, 3600)
 
-    # آمار عملکرد اپراتورها
-    operator_stats = []
-    for op in operators:
-        operator_stats.append({
-            'name': op.get_full_name() or op.username,
-            'features_count': Feature.objects.filter(operator=op).count(),
-            'tafsili_count': ProjectPlan.objects.filter(operator=op, plan_type='tafsili', status='approved').count(),
-            'momayezi_count': ProjectPlan.objects.filter(operator=op, plan_type='momayezi', status='approved').count(),
-            'total_count': ProjectPlan.objects.filter(operator=op, status='approved').count(),
-        })
+    # ========== آمار عملکرد اپراتورها (اصلاح شده) ==========
+    operator_stats_cache = cache.get('operator_stats')
+    if not operator_stats_cache:
+        operator_stats_cache = []
+        for op in lists_data['operators']:
+            features_count = Feature.objects.filter(operator=op).count()
+            tafsili_count = ProjectPlan.objects.filter(
+                operator=op, plan_type='tafsili', status='approved'
+            ).count()
+            momayezi_count = ProjectPlan.objects.filter(
+                operator=op, plan_type='momayezi', status='approved'
+            ).count()
+
+            operator_stats_cache.append({
+                'name': op.get_full_name() or op.username,
+                'features_count': features_count,
+                'tafsili_count': tafsili_count,
+                'jame_count': tafsili_count,  # ← اضافه شده برای سازگاری با تمپلیت
+                'momayezi_count': momayezi_count,
+                'total_count': features_count + tafsili_count + momayezi_count,
+            })
+        cache.set('operator_stats', operator_stats_cache, 1800)
 
     context = {
         'user': request.user,
         'features': features_page,
-        'total_features': total_features,
-        'pending_features': pending_features,
-        'approved_features': approved_features,
-        'rejected_features': rejected_features,
-        'total_tafsili': total_tafsili,
-        'total_momayezi': total_momayezi,
-        'projects': projects,
-        'operators': operators,
-        'operator_stats': operator_stats,
-        'filter_project': filter_project,
-        'filter_operator': filter_operator,
-        'filter_status': filter_status,
-        'filter_date_from': filter_date_from,
-        'filter_date_to': filter_date_to,
+        'total_features': stats['total'],
+        'pending_features': stats['pending'],
+        'approved_features': stats['approved'],
+        'rejected_features': stats['rejected'],
+        'total_tafsili': plans_stats_cache['total_tafsili'],
+        'total_momayezi': plans_stats_cache['total_momayezi'],
+        'projects': lists_data['projects'],
+        'operators': lists_data['operators'],
+        'operator_stats': operator_stats_cache,
+        'filter_project': filters['project'],
+        'filter_operator': filters['operator'],
+        'filter_status': filters['status'],
+        'filter_date_from': filters['date_from'],
+        'filter_date_to': filters['date_to'],
     }
-    return render(request, 'core_admin/expert_dashboard.html', context)
 
-# ==================== Feature Detail API ====================
+    response = render(request, 'core_admin/expert_dashboard.html', context)
+    cache.set(cache_key, response, 180)
 
-@login_required
-def feature_detail_api(request, feature_id):
-    """API دریافت جزئیات قطعه برای مودال"""
-    from .models import Feature
-
-    feature = get_object_or_404(Feature, id=feature_id)
-
-    # گرفتن مختصات از location
-    lat = None
-    lng = None
-    if feature.location:
-        lng = feature.location.x
-        lat = feature.location.y
-
-    data = {
-        'id': feature.id,
-        'feature_id': str(feature.feature_id) if feature.feature_id else str(feature.id),
-        'project': feature.project.name if feature.project else 'بدون پروژه',
-        'operator': feature.operator.get_full_name() or feature.operator.username if feature.operator else 'نامشخص',
-        'latitude': lat,
-        'longitude': lng,
-        'land_use': feature.land_use,
-        'area_sqm': feature.area_sqm,
-        'owner_name': feature.owner_name,
-        'address': feature.address,
-        'description': feature.description,
-        'recorded_at': feature.recorded_at.strftime('%Y/%m/%d %H:%M'),
-        'status': feature.status,
-        'status_display': feature.get_status_display(),
-        'photo': feature.photo.url if feature.photo else None,
-        'review_note': feature.review_note if hasattr(feature, 'review_note') else '',
-    }
-    return JsonResponse(data)
-
-# ==================== Export GeoJSON ====================
-@login_required
-def export_geojson(request):
-    """خروجی GeoJSON برای نمایش روی نقشه"""
-    from .models import Feature, Project
+    return response
 
 
-    try:
-        filter_project = request.GET.get('project')
-        filter_operator = request.GET.get('operator')
-        filter_status = request.GET.get('status')
-        filter_date_from = request.GET.get('date_from')
-        filter_date_to = request.GET.get('date_to')
-
-        features = Feature.objects.all().select_related('project', 'operator')
-
-        if filter_project:
-            features = features.filter(project_id=filter_project)
-        if filter_operator:
-            features = features.filter(operator_id=filter_operator)
-        if filter_status:
-            features = features.filter(status=filter_status)
-        if filter_date_from:
-            features = features.filter(recorded_at__date__gte=filter_date_from)
-        if filter_date_to:
-            features = features.filter(recorded_at__date__lte=filter_date_to)
-
-        geojson = {
-            "type": "FeatureCollection",
-            "features": []
-        }
-
-        for feature in features:
-            # گرفتن مختصات از فیلد location (Point)
-            lat = None
-            lng = None
-
-            if feature.location:
-                # location از نوع Point است
-                lng = feature.location.x  # طول جغرافیایی
-                lat = feature.location.y  # عرض جغرافیایی
-
-            if lat and lng:
-                geojson["features"].append({
-                    "type": "Feature",
-                    "geometry": {
-                        "type": "Point",
-                        "coordinates": [float(lng), float(lat)]
-                    },
-                    "properties": {
-                        "id": str(feature.feature_id) if feature.feature_id else str(feature.id),
-                        "project_name": feature.project.name if feature.project else "",
-                        "operator_name": feature.operator.get_full_name() or feature.operator.username if feature.operator else "",
-                        "land_use": feature.land_use or "",
-                        "area_sqm": str(feature.area_sqm) if feature.area_sqm else "",
-                        "owner_name": feature.owner_name or "",
-                        "address": feature.address or "",
-                        "description": feature.description or "",
-                        "status": feature.status,
-                        "recorded_at": feature.recorded_at.isoformat() if feature.recorded_at else "",
-                        "photo_url": feature.photo.url if feature.photo else "",
-                    }
-                })
-
-        return JsonResponse(geojson, safe=False, json_dumps_params={'ensure_ascii': False})
-
-    except Exception as e:
-        import traceback
-        traceback.print_exc()
-        return JsonResponse({'error': str(e), 'features': []}, status=500)
-
-
-    # ==================== Dashboard & Statistics ====================
+# ==================== Dashboard & Statistics ====================
 
 @login_required
 @user_passes_test(is_admin)
@@ -1495,32 +1456,54 @@ def operator_submit_momayezi(request):
 
 @login_required
 def operator_my_plans(request):
-    """مشاهده طرح‌های ارسالی اپراتور"""
+    """مشاهده طرح‌های ارسالی اپراتور با کش"""
     if not request.user.groups.filter(name='operator').exists():
         messages.error(request, "دسترسی غیرمجاز")
         return redirect('core_admin:operator_login')
 
-    from .models import ProjectPlan
+    page = request.GET.get('page', 1)
+    cache_key = f"operator_my_plans_{request.user.id}_{page}"
 
-    # ✅ مطمئن شو operator=request.user درسته
+    cached_response = cache.get(cache_key)
+    if cached_response:
+        return cached_response
+
     plans = ProjectPlan.objects.filter(
-        operator=request.user,  # ← این خط باید درست باشه
-        plan_type='tafsili'
-    ).select_related('tafsili_plan').order_by('-created_at')
+        operator=request.user, plan_type='tafsili'
+    ).select_related('tafsili_plan').only(
+        'id', 'title', 'status', 'created_at', 'expert_note',
+        'tafsili_plan__zone_code', 'tafsili_plan__density',
+        'tafsili_plan__floor_limit', 'tafsili_plan__photo',
+        'tafsili_plan__parcel_code', 'tafsili_plan__neighborhood'
+    ).order_by('-created_at')
 
-    total_count = plans.count()
-    pending_count = plans.filter(status='pending').count()
-    approved_count = plans.filter(status='approved').count()
-    rejected_count = plans.filter(status='rejected').count()
+    # صفحه‌بندی
+    paginator = Paginator(plans, 10)
+    try:
+        plans_page = paginator.page(page)
+    except (PageNotAnInteger, EmptyPage):
+        plans_page = paginator.page(1)
+
+    # آمار با یکبار کوئری
+    stats = ProjectPlan.objects.filter(operator=request.user, plan_type='tafsili').aggregate(
+        total=Count('id'),
+        pending=Count('id', filter=Q(status='pending')),
+        approved=Count('id', filter=Q(status='approved')),
+        rejected=Count('id', filter=Q(status='rejected'))
+    )
 
     context = {
-        'plans': plans,
-        'total_count': total_count,
-        'pending_count': pending_count,
-        'approved_count': approved_count,
-        'rejected_count': rejected_count,
+        'plans': plans_page,
+        'total_count': stats['total'],
+        'pending_count': stats['pending'],
+        'approved_count': stats['approved'],
+        'rejected_count': stats['rejected'],
     }
-    return render(request, 'core_admin/operator_my_plans.html', context)
+
+    response = render(request, 'core_admin/operator_my_plans.html', context)
+    cache.set(cache_key, response, 180)
+
+    return response
 # ==================== پنل کارشناس - بررسی طرح‌ها ====================
 
 @login_required
@@ -2409,3 +2392,13 @@ def export_arcgis_csv(request):
         ])
 
     return response
+
+
+# ==================== تابع پاک کردن کش ====================
+def clear_all_caches():
+    """پاک کردن همه کش‌ها (بعد از تغییر داده صدا زده شود)"""
+    try:
+        cache.clear()
+        print("✅ همه کش‌ها پاک شد")
+    except Exception as e:
+        print(f"⚠️ خطا در پاک کردن کش: {e}")

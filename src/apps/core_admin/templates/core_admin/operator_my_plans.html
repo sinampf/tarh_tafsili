@@ -1,3 +1,4 @@
+
 {% extends 'core_admin/operator_base.html' %}
 {% block content %}
 
@@ -66,15 +67,10 @@
         transform: translateX(-3px);
         box-shadow: 0 4px 16px rgba(0,0,0,0.1);
     }
-    .card-pending {
-        border-right: 4px solid #f59e0b;
-    }
-    .card-approved {
-        border-right: 4px solid #10b981;
-    }
-    .card-rejected {
-        border-right: 4px solid #ef4444;
-    }
+    .card-pending  { border-right: 4px solid #f59e0b; }
+    .card-approved { border-right: 4px solid #10b981; }
+    .card-rejected { border-right: 4px solid #ef4444; }
+
     .plan-header {
         display: flex;
         justify-content: space-between;
@@ -103,18 +99,10 @@
         font-size: 12px;
         font-weight: 600;
     }
-    .status-pending {
-        background: #fef3c7;
-        color: #92400e;
-    }
-    .status-approved {
-        background: #d1fae5;
-        color: #065f46;
-    }
-    .status-rejected {
-        background: #fee2e2;
-        color: #991b1b;
-    }
+    .status-pending  { background: #fef3c7; color: #92400e; }
+    .status-approved { background: #d1fae5; color: #065f46; }
+    .status-rejected { background: #fee2e2; color: #991b1b; }
+
     .plan-title {
         font-size: 18px;
         font-weight: 700;
@@ -249,20 +237,84 @@
     [data-theme="dark"] .location-coord {
         background: #1e2538;
     }
-    @media (max-width: 768px) {
-        .stats-row {
-            flex-direction: column;
-        }
+
+    /* ───── Responsive ───── */
+
+    @media (max-width: 1024px) {
         .plan-info {
-            grid-template-columns: 1fr;
+            grid-template-columns: repeat(2, 1fr);
         }
     }
-    @media (max-width: 480px) {
+
+    @media (max-width: 768px) {
+        .stats-row {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+        }
         .plan-info {
-            grid-template-columns: 1fr;
+            grid-template-columns: repeat(2, 1fr);
+        }
+        .plan-card {
+            padding: 16px;
+        }
+        .plan-header {
+            flex-direction: column;
+            align-items: flex-start;
+        }
+        .plan-title {
+            font-size: 16px;
+        }
+    }
+
+    @media (max-width: 480px) {
+        .stats-row {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 10px;
+        }
+        .stat-box {
+            padding: 14px 10px;
+        }
+        .stat-number {
+            font-size: 24px;
+        }
+        .stat-label {
+            font-size: 11px;
+        }
+        .plan-card {
+            padding: 14px 12px;
+            border-radius: 12px;
+        }
+        .plan-info {
+            grid-template-columns: repeat(2, 1fr);
+            gap: 8px;
+            padding: 10px 8px;
+        }
+        .plan-title {
+            font-size: 15px;
         }
         .info-item {
-            font-size: 12px;
+            font-size: 11px;
+        }
+        .info-label {
+            font-size: 10px;
+        }
+        .action-buttons {
+            flex-direction: column;
+        }
+        .btn-revise,
+        .btn-edit {
+            width: 100%;
+            justify-content: center;
+            margin-left: 0;
+        }
+        .empty-state {
+            padding: 40px 20px;
+        }
+        .plan-type,
+        .plan-status {
+            font-size: 11px;
+            padding: 3px 10px;
         }
     }
 </style>

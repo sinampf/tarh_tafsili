@@ -1,6 +1,6 @@
 {% load static %}
 <!DOCTYPE html>
-<html lang="fa" dir="rtl">
+<html lang="fa" dir="rtl" data-theme="light">
 <head>
     <meta charset="UTF-8">
     <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
@@ -9,172 +9,751 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>سامانه مدیریت شهری</title>
     <link rel="icon" type="image/x-icon" href="{% static 'home/img/favicon.ico' %}">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
+
     <style>
-        * { box-sizing: border-box; margin: 0; padding: 0; }
+        /* ═══════════════════════════════════════════
+           TOKENS
+        ═══════════════════════════════════════════ */
+        :root {
+            --font: 'Vazirmatn', sans-serif;
+            --ease: cubic-bezier(0.22,1,0.36,1);
+        }
+
+        [data-theme="light"] {
+            --bg:           #eef1f7;
+            --surface:      #ffffff;
+            --surface-alt:  #f5f7fb;
+            --surface-hov:  #f0f5ff;
+            --border:       rgba(0,0,0,0.07);
+            --border-str:   rgba(0,0,0,0.13);
+            --txt-1:        #0d1117;
+            --txt-2:        #4b5563;
+            --txt-3:        #9ca3af;
+            --accent:       #1d4ed8;
+            --accent-lt:    #dbeafe;
+            --accent-mid:   #3b82f6;
+            --green:        #059669;
+            --green-lt:     #d1fae5;
+            --green-mid:    #10b981;
+            --shadow-page:  0 32px 80px -8px rgba(0,0,0,0.14), 0 8px 24px rgba(0,0,0,0.07);
+            --shadow-card:  0 2px 8px rgba(0,0,0,0.06);
+            --shadow-lift:  0 20px 48px -8px rgba(29,78,216,0.18), 0 6px 16px rgba(0,0,0,0.07);
+            --glow-b:       rgba(59,130,246,0.15);
+            --glow-g:       rgba(16,185,129,0.15);
+            --panel-bg:     linear-gradient(160deg,#0b1f5e 0%,#0e3a7c 35%,#0c5540 100%);
+            --panel-mesh:   rgba(255,255,255,0.03);
+            --tag-b:        #dbeafe;
+            --tag-bt:       #1e40af;
+            --tag-g:        #d1fae5;
+            --tag-gt:       #065f46;
+            --tog-track:    #d1d5db;
+            --tog-knob:     #ffffff;
+        }
+
+        [data-theme="dark"] {
+            --bg:           #060b14;
+            --surface:      #0d1525;
+            --surface-alt:  #0a1120;
+            --surface-hov:  #101c30;
+            --border:       rgba(255,255,255,0.06);
+            --border-str:   rgba(255,255,255,0.12);
+            --txt-1:        #f0f4fc;
+            --txt-2:        #8b97b0;
+            --txt-3:        #4b5a72;
+            --accent:       #3b82f6;
+            --accent-lt:    rgba(59,130,246,0.12);
+            --accent-mid:   #60a5fa;
+            --green:        #10b981;
+            --green-lt:     rgba(16,185,129,0.12);
+            --green-mid:    #34d399;
+            --shadow-page:  0 32px 80px rgba(0,0,0,0.7), 0 8px 24px rgba(0,0,0,0.5);
+            --shadow-card:  0 2px 8px rgba(0,0,0,0.35);
+            --shadow-lift:  0 20px 48px -8px rgba(59,130,246,0.22), 0 6px 16px rgba(0,0,0,0.4);
+            --glow-b:       rgba(59,130,246,0.12);
+            --glow-g:       rgba(16,185,129,0.12);
+            --panel-bg:     linear-gradient(160deg,#040e24 0%,#06183c 40%,#042416 100%);
+            --panel-mesh:   rgba(255,255,255,0.015);
+            --tag-b:        rgba(59,130,246,0.15);
+            --tag-bt:       #93c5fd;
+            --tag-g:        rgba(16,185,129,0.15);
+            --tag-gt:       #6ee7b7;
+            --tog-track:    #1e2d40;
+            --tog-knob:     #3b82f6;
+        }
+
+        /* ═══════════════════════════════════════════
+           RESET & BASE
+        ═══════════════════════════════════════════ */
+        *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
         body {
-            font-family: 'Vazirmatn', 'Vazir', sans-serif;
-            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            font-family: var(--font);
+            background: var(--bg);
             min-height: 100vh;
             display: flex;
             justify-content: center;
             align-items: center;
-            padding: 20px;
-        }
-        .container {
-            background: rgba(255, 255, 255, 0.95);
-            border-radius: 28px;
-            box-shadow: 0 20px 40px rgba(0,0,0,0.25);
-            width: 100%;
-            max-width: 1100px;
-            display: flex;
+            padding: 28px 20px;
+            transition: background .45s ease;
+            position: relative;
             overflow: hidden;
         }
-        .left-panel {
-            flex: 2;
-            background: linear-gradient(135deg, #1a73e8, #2e7d32);
-            color: #fff;
-            padding: 40px 30px;
+
+        /* Ambient blobs */
+        .blob {
+            position: fixed;
+            border-radius: 50%;
+            pointer-events: none;
+            filter: blur(80px);
+            opacity: 0;
+            transition: opacity .6s ease;
+        }
+        [data-theme="light"] .blob { opacity: 1; }
+        [data-theme="dark"]  .blob { opacity: 0.55; }
+        .blob-a { width: 600px; height: 600px; background: radial-gradient(circle,#3b82f6,transparent 70%); top: -180px; right: -160px; opacity: 0.07; }
+        .blob-b { width: 480px; height: 480px; background: radial-gradient(circle,#10b981,transparent 70%); bottom: -140px; left: -120px; opacity: 0.055; }
+
+        /* ═══════════════════════════════════════════
+           WRAPPER
+        ═══════════════════════════════════════════ */
+        .wrap {
+            position: relative;
+            z-index: 1;
+            width: 100%;
+            max-width: 1120px;
+            display: flex;
+            border-radius: 30px;
+            overflow: hidden;
+            box-shadow: var(--shadow-page);
+            animation: wrapIn .75s var(--ease) both;
+        }
+        @keyframes wrapIn {
+            from { opacity:0; transform: translateY(32px) scale(.965); }
+            to   { opacity:1; transform: translateY(0)    scale(1); }
+        }
+
+        /* ═══════════════════════════════════════════
+           LEFT PANEL
+        ═══════════════════════════════════════════ */
+        .lp {
+            flex: 1.15;
+            background: var(--panel-bg);
+            padding: 48px 44px;
             display: flex;
             flex-direction: column;
             justify-content: space-between;
+            position: relative;
+            overflow: hidden;
+            transition: background .45s;
         }
-        .left-panel h1 { font-size: 28px; margin-bottom: 10px; font-weight: 700; }
-        .left-panel p { font-size: 14px; opacity: 0.9; line-height: 1.5; }
-        .left-panel img {
-            max-width: 80%;
-            border-radius: 16px;
-            margin-top: 30px;
-            box-shadow: 0 5px 15px rgba(0,0,0,0.2);
+
+        /* Diagonal stripes */
+        .lp::before {
+            content: '';
+            position: absolute; inset: 0;
+            background-image: repeating-linear-gradient(
+                -50deg,
+                var(--panel-mesh) 0, var(--panel-mesh) 1px,
+                transparent 1px, transparent 30px
+            );
+            pointer-events: none;
         }
-        .right-panel {
-            flex: 1;
-            background: #f9fafb;
-            padding: 30px;
+
+        /* Glowing circle decoration */
+        .lp-orb {
+            position: absolute;
+            border-radius: 50%;
+            pointer-events: none;
+        }
+        .lp-orb-a {
+            width: 320px; height: 320px;
+            background: radial-gradient(circle, rgba(99,179,237,.2) 0%, transparent 70%);
+            bottom: -60px; right: -60px;
+        }
+        .lp-orb-b {
+            width: 180px; height: 180px;
+            background: radial-gradient(circle, rgba(74,222,128,.15) 0%, transparent 70%);
+            top: 60px; left: 50px;
+        }
+
+        .lp-top { position: relative; z-index: 1; }
+
+
+        .live-dot {
+            width: 7px; height: 7px;
+            border-radius: 50%;
+            background: #4ade80;
+            box-shadow: 0 0 0 2px rgba(74,222,128,0.3);
+            animation: liveAnim 1.8s ease-in-out infinite;
+        }
+        @keyframes liveAnim {
+            0%,100% { box-shadow: 0 0 0 2px rgba(74,222,128,0.3); }
+            50%      { box-shadow: 0 0 0 6px rgba(74,222,128,0.0); }
+        }
+
+        .lp h1 {
+            font-size: 33px;
+            font-weight: 900;
+            line-height: 1.25;
+            letter-spacing: -.025em;
+            color: #fff;
+            margin-bottom: 14px;
+        }
+        .lp h1 em {
+            font-style: normal;
+            background: linear-gradient(100deg, #93c5fd 0%, #6ee7b7 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+        .lp-sub {
+            font-size: 14px;
+            color: rgba(255,255,255,0.62);
+            line-height: 1.85;
+            font-weight: 400;
+        }
+
+
+
+        /* Image */
+        .lp-img-wrap {
+            position: relative;
+            z-index: 1;
+        }
+        .img-dots {
+            position: absolute;
+            top: -14px; left: -14px;
+            display: grid;
+            grid-template-columns: repeat(5,1fr);
+            gap: 5px;
+        }
+        .img-dots i {
+            width: 4px; height: 4px;
+            border-radius: 50%;
+            background: rgba(255,255,255,0.22);
+            display: block;
+        }
+        .img-frame {
+            border-radius: 20px;
+            overflow: hidden;
+            border: 1px solid rgba(255,255,255,0.1);
+            box-shadow: 0 20px 50px rgba(0,0,0,.45), 0 0 0 1px rgba(255,255,255,.05);
+            aspect-ratio: 16/9;
+            background: rgba(0,0,0,0.25);
+            position: relative;
+        }
+        .img-frame img {
+            width: 100%; height: 100%;
+            object-fit: cover;
+            display: block;
+            opacity: .82;
+            transition: opacity .4s, transform .6s var(--ease);
+        }
+        .img-frame:hover img { opacity: 1; transform: scale(1.03); }
+
+        /* Caption pill */
+        .img-caption {
+            position: absolute;
+            bottom: 12px; right: 12px;
+            background: rgba(0,0,0,0.55);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 1px solid rgba(255,255,255,0.12);
+            border-radius: 10px;
+            padding: 6px 12px;
+            font-size: 11px;
+            color: rgba(255,255,255,0.8);
+            font-weight: 500;
+            pointer-events: none;
+        }
+
+        /* ═══════════════════════════════════════════
+           RIGHT PANEL
+        ═══════════════════════════════════════════ */
+        .rp {
+            flex: 0.85;
+            background: var(--surface-alt);
+            padding: 52px 40px 44px;
             display: flex;
             flex-direction: column;
             justify-content: center;
+            position: relative;
+            transition: background .45s;
         }
-        .role-card {
-            background: #fff;
-            border-radius: 16px;
-            padding: 18px 24px;
-            margin-bottom: 20px;
+
+        /* Top bar: toggle + version */
+        .rp-topbar {
+            position: absolute;
+            top: 0; left: 0; right: 0;
+            padding: 20px 28px;
             display: flex;
             align-items: center;
             justify-content: space-between;
-            text-decoration: none;
-            color: #1f2937;
-            transition: all 0.25s ease;
-            box-shadow: 0 4px 10px rgba(0,0,0,0.05);
-            border: 1px solid #e5e7eb;
+        }
+
+        .version-pill {
+            font-size: 10.5px;
+            font-weight: 700;
+            letter-spacing: .06em;
+            text-transform: uppercase;
+            color: var(--txt-3);
+            background: var(--surface);
+            border: 1px solid var(--border-str);
+            border-radius: 100px;
+            padding: 4px 10px;
+            transition: color .3s, background .3s, border-color .3s;
+        }
+
+        /* Toggle */
+        .toggle-wrap {
+            display: flex;
+            align-items: center;
+            gap: 8px;
             cursor: pointer;
+            user-select: none;
         }
-        .role-card:hover {
-            transform: translateY(-3px);
-            box-shadow: 0 12px 24px rgba(0,0,0,0.12);
-            border-color: #cbd5e1;
+        .tog-icon { font-size: 15px; line-height: 1; transition: transform .4s var(--ease); }
+        .tog-track {
+            width: 46px; height: 25px;
+            background: var(--tog-track);
+            border-radius: 100px;
+            position: relative;
+            transition: background .35s;
+            border: 1.5px solid var(--border-str);
         }
-        .role-info { display: flex; align-items: center; gap: 14px; }
-        .role-icon {
-            width: 48px; height: 48px; border-radius: 50%;
-            background: #e0f2fe; color: #1e40af;
-            display: flex; justify-content: center; align-items: center;
-            font-weight: bold; font-size: 20px;
+        .tog-knob {
+            position: absolute;
+            width: 17px; height: 17px;
+            background: var(--tog-knob);
+            border-radius: 50%;
+            top: 2px; right: 2px;
+            box-shadow: 0 2px 6px rgba(0,0,0,0.25);
+            transition: transform .35s cubic-bezier(.34,1.56,.64,1), background .35s;
         }
-        .role-text .role-name { font-size: 18px; font-weight: 700; display: block; margin-bottom: 4px; }
-        .role-text .role-desc { font-size: 13px; color: #4b5563; }
-        .arrow { font-size: 24px; color: #9ca3af; transition: transform 0.2s; }
-        .role-card:hover .arrow { transform: translateX(-4px); color: #1a73e8; }
-        @media (max-width: 768px) {
-            .container { flex-direction: column-reverse; width: 95%; }
-            .left-panel { text-align: center; padding: 30px 20px; }
-            .left-panel img { margin: 20px auto 0; }
-            .right-panel { padding: 24px; }
-            .role-icon { width: 40px; height: 40px; font-size: 18px; }
-            .role-text .role-name { font-size: 16px; }
+        [data-theme="dark"] .tog-knob  { transform: translateX(-21px); }
+        [data-theme="dark"] .tog-icon  { transform: rotate(-25deg); }
+        .tog-label {
+            font-size: 11px;
+            font-weight: 700;
+            letter-spacing: .04em;
+            color: var(--txt-3);
+            transition: color .3s;
+        }
+
+        /* Heading */
+        .rp-head { margin-bottom: 36px; }
+        .rp-eyebrow {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 10px;
+        }
+        .eyebrow-line {
+            height: 2.5px;
+            width: 32px;
+            border-radius: 3px;
+            background: linear-gradient(90deg, var(--accent), var(--accent-mid));
+        }
+        .eyebrow-text {
+            font-size: 11px;
+            font-weight: 700;
+            letter-spacing: .1em;
+            text-transform: uppercase;
+            color: var(--accent-mid);
+            transition: color .3s;
+        }
+        .rp-head h2 {
+            font-size: 26px;
+            font-weight: 900;
+            letter-spacing: -.025em;
+            color: var(--txt-1);
+            margin-bottom: 6px;
+            transition: color .3s;
+        }
+        .rp-head p {
+            font-size: 13.5px;
+            color: var(--txt-2);
+            font-weight: 400;
+            transition: color .3s;
+        }
+
+        /* ─── ROLE CARDS ─── */
+        .cards { display: flex; flex-direction: column; gap: 14px; }
+
+        .card {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 20px 22px;
+            background: var(--surface);
+            border: 1.5px solid var(--border);
+            border-radius: 20px;
+            text-decoration: none;
+            color: var(--txt-1);
+            position: relative;
+            overflow: hidden;
+            transition:
+                background .28s ease,
+                border-color .28s ease,
+                transform .32s var(--ease),
+                box-shadow .32s ease;
+            cursor: pointer;
+            animation: cardSlide .6s var(--ease) both;
+            opacity: 0;
+        }
+        .card:nth-child(1) { animation-delay: .18s; }
+        .card:nth-child(2) { animation-delay: .3s; }
+
+        @keyframes cardSlide {
+            from { opacity: 0; transform: translateX(24px); }
+            to   { opacity: 1; transform: translateX(0); }
+        }
+
+        /* Hover glow bg */
+        .card-glow {
+            position: absolute;
+            inset: 0;
+            opacity: 0;
+            transition: opacity .35s;
+            pointer-events: none;
+            border-radius: inherit;
+        }
+        .card.blue .card-glow  { background: radial-gradient(ellipse at 80% 50%, var(--glow-b), transparent 70%); }
+        .card.green .card-glow { background: radial-gradient(ellipse at 80% 50%, var(--glow-g), transparent 70%); }
+        .card:hover .card-glow { opacity: 1; }
+
+        /* Left accent bar */
+        .card::before {
+            content: '';
+            position: absolute;
+            right: 0; top: 18%; bottom: 18%;
+            width: 3.5px;
+            border-radius: 4px 0 0 4px;
+            opacity: 0;
+            transition: opacity .3s, top .3s, bottom .3s;
+        }
+        .card.blue::before  { background: linear-gradient(to bottom, var(--accent), var(--accent-mid)); }
+        .card.green::before { background: linear-gradient(to bottom, var(--green), var(--green-mid)); }
+        .card:hover::before { opacity: 1; top: 14%; bottom: 14%; }
+
+        .card:hover {
+            transform: translateY(-5px) translateX(-2px);
+            border-color: var(--border-str);
+        }
+        .card.blue:hover  { box-shadow: var(--shadow-lift); }
+        .card.green:hover { box-shadow: 0 20px 48px -8px rgba(5,150,105,0.18), 0 6px 16px rgba(0,0,0,0.07); }
+        [data-theme="dark"] .card.green:hover { box-shadow: 0 20px 48px -8px rgba(16,185,129,0.2), 0 6px 16px rgba(0,0,0,0.4); }
+
+        .card-left { display: flex; align-items: center; gap: 18px; position: relative; z-index: 1; }
+
+        /* Icon */
+        .icon-box {
+            width: 56px; height: 56px;
+            border-radius: 17px;
+            display: flex; align-items: center; justify-content: center;
+            font-size: 24px;
+            flex-shrink: 0;
+            transition: transform .3s var(--ease);
+            position: relative;
+        }
+        .card.blue  .icon-box { background: var(--accent-lt); }
+        .card.green .icon-box { background: var(--green-lt); }
+        .card:hover .icon-box { transform: scale(1.08) rotate(-4deg); }
+
+        /* Online pip */
+        .pip {
+            position: absolute;
+            bottom: -2px; left: -2px;
+            width: 13px; height: 13px;
+            border-radius: 50%;
+            background: #22c55e;
+            border: 2.5px solid var(--surface);
+            animation: pipPulse 2.4s ease-in-out infinite;
+            transition: border-color .3s;
+        }
+        @keyframes pipPulse {
+            0%,100% { opacity: 1; }
+            50%      { opacity: .35; }
+        }
+
+        .card-text { flex: 1; min-width: 0; }
+        .card-name {
+            font-size: 17.5px;
+            font-weight: 800;
+            letter-spacing: -.015em;
+            color: var(--txt-1);
+            display: block;
+            margin-bottom: 4px;
+            transition: color .3s;
+        }
+        .card-desc {
+            font-size: 12.5px;
+            color: var(--txt-2);
+            line-height: 1.55;
+            transition: color .3s;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+        .card-tag {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            font-size: 10px;
+            font-weight: 700;
+            letter-spacing: .06em;
+            text-transform: uppercase;
+            padding: 3px 9px;
+            border-radius: 7px;
+            margin-top: 7px;
+            transition: background .3s, color .3s;
+        }
+        .card.blue  .card-tag { background: var(--tag-b); color: var(--tag-bt); }
+        .card.green .card-tag { background: var(--tag-g); color: var(--tag-gt); }
+        .card-tag::before { content: '●'; font-size: 6px; }
+
+        /* Arrow button */
+        .arrow-btn {
+            width: 38px; height: 38px;
+            border-radius: 12px;
+            border: 1.5px solid var(--border-str);
+            background: var(--surface-alt);
+            display: flex; align-items: center; justify-content: center;
+            flex-shrink: 0;
+            position: relative; z-index: 1;
+            transition: background .28s, border-color .28s, transform .28s var(--ease);
+        }
+        .arrow-btn svg {
+            width: 16px; height: 16px;
+            stroke: var(--txt-3);
+            stroke-width: 2.2;
+            stroke-linecap: round; stroke-linejoin: round;
+            fill: none;
+            transition: stroke .28s, transform .28s var(--ease);
+        }
+        .card.blue:hover  .arrow-btn { background: var(--accent); border-color: var(--accent); }
+        .card.green:hover .arrow-btn { background: var(--green); border-color: var(--green); }
+        .card:hover .arrow-btn svg { stroke: #fff; transform: translateX(-3px); }
+
+        /* ─── FOOTER ─── */
+        .rp-footer {
+            margin-top: 32px;
+            padding-top: 22px;
+            border-top: 1px solid var(--border-str);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            transition: border-color .3s;
+        }
+        .footer-left { font-size: 11.5px; color: var(--txt-3); line-height: 1.65; transition: color .3s; }
+        .footer-left strong { color: var(--txt-2); font-weight: 600; font-size: 11px; display: block; margin-bottom: 2px; transition: color .3s; }
+
+        .secure-chip {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            font-size: 11px;
+            font-weight: 700;
+            letter-spacing: .04em;
+            color: var(--green);
+            background: var(--green-lt);
+            border-radius: 10px;
+            padding: 6px 12px;
+            transition: background .3s, color .3s;
+        }
+        .secure-chip svg {
+            width: 13px; height: 13px;
+            stroke: var(--green);
+            stroke-width: 2;
+            stroke-linecap: round; stroke-linejoin: round;
+            fill: none;
+            transition: stroke .3s;
+        }
+
+        /* ═══════════════════════════════════════════
+           RESPONSIVE
+        ═══════════════════════════════════════════ */
+        @media (max-width: 800px) {
+            .wrap { flex-direction: column-reverse; border-radius: 24px; }
+            .lp { padding: 32px 28px; }
+            .lp h1 { font-size: 26px; }
+            .rp { padding: 48px 28px 36px; }
+            .stats { gap: 8px; }
+            .stat b { font-size: 20px; }
+        }
+        @media (max-width: 440px) {
+            body { padding: 12px; }
+            .wrap { border-radius: 20px; }
+            .lp { padding: 28px 22px; }
+            .rp { padding: 44px 22px 30px; }
+            .stats { flex-direction: column; }
+            .rp-head h2 { font-size: 22px; }
+            .card-desc { white-space: normal; }
         }
     </style>
 </head>
 <body>
-<div class="container">
-    <div class="left-panel">
-        <div>
-            <h1>سامانه مدیریت شهری</h1>
-            <p>سامانه متمرکز برای مدیریت و پایش داده‌های شهری<br>ثبت میدانی اطلاعات توسط اپراتورها و تحلیل توسط کارشناسان</p>
+
+<!-- Ambient blobs -->
+<div class="blob blob-a"></div>
+<div class="blob blob-b"></div>
+
+<div class="wrap">
+
+    <!-- ══════════════════════════════
+         LEFT PANEL
+    ══════════════════════════════ -->
+    <div class="lp">
+        <div class="lp-orb lp-orb-a"></div>
+        <div class="lp-orb lp-orb-b"></div>
+
+        <div class="lp-top">
+            <div class="live-badge">
+            </div>
+            <h1>سامانه<br><em>مدیریت شهری</em></h1>
+            <p class="lp-sub">
+                بستر یکپارچه برای پایش، ثبت میدانی<br>
+                و تحلیل تخصصی داده‌های شهری
+            </p>
+
+
         </div>
-        <img src="{% static 'home/img/dashboard-illustration.png' %}" alt="داشبورد مدیریت">
+
+        <div class="lp-img-wrap">
+
+        </div>
     </div>
-    <div class="right-panel">
-        <a href="/admin-panel/login/operator/" class="role-card">
-            <div class="role-info">
-                <div class="role-icon">👤</div>
-                <div class="role-text">
-                    <span class="role-name">اپراتور</span>
-                    <span class="role-desc">ثبت و مدیریت اطلاعات روزانه در میدان</span>
+
+    <!-- ══════════════════════════════
+         RIGHT PANEL
+    ══════════════════════════════ -->
+    <div class="rp">
+
+        <!-- Top bar -->
+        <div class="rp-topbar">
+            <span class="version-pill">v ۲.۴.۱</span>
+            <div class="toggle-wrap" id="togWrap" role="switch" aria-checked="false" tabindex="0" title="تغییر تم روشن/تاریک">
+                <span class="tog-icon" id="togIcon">☀️</span>
+                <div class="tog-track">
+                    <div class="tog-knob"></div>
                 </div>
+                <span class="tog-label" id="togLabel">روز</span>
             </div>
-            <span class="arrow">›</span>
-        </a>
-        <a href="/admin-panel/login/expert/" class="role-card">
-            <div class="role-info">
-                <div class="role-icon">📊</div>
-                <div class="role-text">
-                    <span class="role-name">کارشناس</span>
-                    <span class="role-desc">بررسی، تحلیل و تأیید اطلاعات ثبت‌شده</span>
+        </div>
+
+        <!-- Heading -->
+        <div class="rp-head">
+            <div class="rp-eyebrow">
+                <div class="eyebrow-line"></div>
+                <span class="eyebrow-text">ورود به پنل</span>
+            </div>
+            <h2>نقش خود را انتخاب کنید</h2>
+            <p>برای دسترسی به سامانه، نوع کاربری خود را مشخص فرمایید</p>
+        </div>
+
+        <!-- Cards -->
+        <div class="cards">
+
+            <a href="/admin-panel/login/operator/" class="card blue">
+                <div class="card-glow"></div>
+                <div class="card-left">
+                    <div class="icon-box">
+                        👤
+
+                    </div>
+                    <div class="card-text">
+                        <span class="card-name">اپراتور میدانی</span>
+                        <span class="card-desc">ثبت اطلاعات روزانه در محل و به‌صورت میدانی</span>
+
+                    </div>
                 </div>
+                <div class="arrow-btn" aria-hidden="true">
+                    <svg viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></svg>
+                </div>
+            </a>
+
+            <a href="/admin-panel/login/expert/" class="card green">
+                <div class="card-glow"></div>
+                <div class="card-left">
+                    <div class="icon-box">
+                        📊
+
+                    </div>
+                    <div class="card-text">
+                        <span class="card-name">کارشناس تحلیل</span>
+                        <span class="card-desc">بررسی، تأیید و تحلیل اطلاعات ثبت‌شده</span>
+
+                    </div>
+                </div>
+                <div class="arrow-btn" aria-hidden="true">
+                    <svg viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></svg>
+                </div>
+            </a>
+
+        </div>
+
+        <!-- Footer -->
+        <div class="rp-footer">
+            <div class="footer-left">
+                <strong>شهرداری — سامانه هوشمند</strong>
+                کلیه حقوق محفوظ است
             </div>
-            <span class="arrow">›</span>
-        </a>
+        </div>
     </div>
+
 </div>
 
 <script>
-// جلوگیری از برگشت و چک کردن نقش کاربر
-(function() {
-    // چک کردن اگر از خروج اومده باشیم
-    if (window.location.search.includes('logout=true')) {
-        if (window.history && window.history.pushState) {
-            window.history.pushState(null, null, window.location.pathname);
-        }
-        window.history.replaceState({}, document.title, window.location.pathname);
+/* ── Dark / Light Toggle ── */
+(function(){
+    const html  = document.documentElement;
+    const wrap  = document.getElementById('togWrap');
+    const icon  = document.getElementById('togIcon');
+    const lbl   = document.getElementById('togLabel');
+    let dark    = localStorage.getItem('theme') === 'dark';
+
+    function set(d){
+        dark = d;
+        html.setAttribute('data-theme', d ? 'dark' : 'light');
+        wrap.setAttribute('aria-checked', d);
+        icon.textContent = d ? '🌙' : '☀️';
+        lbl.textContent  = d ? 'شب'  : 'روز';
+        localStorage.setItem('theme', d ? 'dark' : 'light');
     }
 
-    // پوش کردن initial state
-    window.history.pushState(null, null, window.location.href);
-
-    // جلوگیری از برگشت
-    window.onpopstate = function() {
-        window.location.reload();
-    };
-
-    // جلوگیری از کش شدن صفحه
-    window.addEventListener('pageshow', function(event) {
-        if (event.persisted) {
-            window.location.reload();
-        }
+    set(dark);
+    wrap.addEventListener('click', () => set(!dark));
+    wrap.addEventListener('keydown', e => {
+        if(e.key === ' ' || e.key === 'Enter'){ e.preventDefault(); set(!dark); }
     });
+})();
 
-    // مهم: چک کن اگر کاربر لاگین هست، به پنل خودش هدایت کن
+/* ── Session & Back-button Guard ── */
+(function(){
+    if(window.location.search.includes('logout=true')){
+        if(window.history && window.history.pushState)
+            window.history.pushState(null, null, window.location.pathname);
+        window.history.replaceState({}, document.title, window.location.pathname);
+    }
+    window.history.pushState(null, null, window.location.href);
+    window.onpopstate = () => window.location.reload();
+    window.addEventListener('pageshow', e => { if(e.persisted) window.location.reload(); });
+
     fetch('/admin-panel/check-session/')
         .then(r => r.json())
-        .then(data => {
-            if (data.is_logged_in) {
-                // کاربر لاگین هست، ببر به پنل خودش
-                fetch('/admin-panel/check-user-role/')
-                    .then(r => r.json())
-                    .then(roleData => {
-                        if (roleData.role === 'operator') {
-                            window.location.href = '/admin-panel/operator/';
-                        } else if (roleData.role === 'expert') {
-                            window.location.href = '/admin-panel/expert/';
-                        } else if (roleData.role === 'admin') {
-                            window.location.href = '/admin-panel/';
-                        }
-                    })
-                    .catch(() => {});
-            }
-        })
-        .catch(() => {});
+        .then(d => {
+            if(!d.is_logged_in) return;
+            fetch('/admin-panel/check-user-role/')
+                .then(r => r.json())
+                .then(rd => {
+                    if     (rd.role === 'operator') window.location.href = '/admin-panel/operator/';
+                    else if(rd.role === 'expert')   window.location.href = '/admin-panel/expert/';
+                    else if(rd.role === 'admin')    window.location.href = '/admin-panel/';
+                }).catch(()=>{});
+        }).catch(()=>{});
 })();
 </script>
 </body>

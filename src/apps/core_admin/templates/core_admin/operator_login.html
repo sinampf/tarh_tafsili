@@ -1,104 +1,312 @@
 {% load static %}
 <!DOCTYPE html>
-<html lang="fa" dir="rtl">
+<html lang="fa" dir="rtl" data-theme="light">
 <head>
     <meta charset="UTF-8">
-    <title>ورود اپراتور</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ورود اپراتور | سامانه مدیریت شهری</title>
+    <link rel="icon" type="image/x-icon" href="{% static 'home/img/favicon.ico' %}">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
     <style>
-        * { margin:0; padding:0; box-sizing:border-box; }
+        :root { --ease: cubic-bezier(0.22,1,0.36,1); }
+
+        [data-theme="light"] {
+            --bg:         #f0f4f8;
+            --card:       #ffffff;
+            --border:     #e5e7eb;
+            --border-f:   #3b82f6;
+            --txt-1:      #0d1117;
+            --txt-2:      #6b7280;
+            --txt-3:      #9ca3af;
+            --accent:     #1d4ed8;
+            --accent-h:   #1e40af;
+            --shadow:     0 0 0 3px rgba(59,130,246,0.15);
+            --card-sh:    0 24px 60px -8px rgba(0,0,0,0.13), 0 6px 18px rgba(0,0,0,0.06);
+            --btn-sh:     0 8px 24px -4px rgba(29,78,216,0.38);
+            --err-bg:     #fef2f2;
+            --err-b:      #fca5a5;
+            --err-t:      #991b1b;
+            --tog-bg:     #e5e7eb;
+            --tog-knob:   #fff;
+        }
+        [data-theme="dark"] {
+            --bg:         #070d1a;
+            --card:       #0d1525;
+            --border:     rgba(255,255,255,0.08);
+            --border-f:   #3b82f6;
+            --txt-1:      #f0f4fc;
+            --txt-2:      #8b97b0;
+            --txt-3:      #4b5a72;
+            --accent:     #3b82f6;
+            --accent-h:   #60a5fa;
+            --shadow:     0 0 0 3px rgba(59,130,246,0.18);
+            --card-sh:    0 24px 60px rgba(0,0,0,0.6), 0 6px 18px rgba(0,0,0,0.4);
+            --btn-sh:     0 8px 24px -4px rgba(59,130,246,0.25);
+            --err-bg:     rgba(254,226,226,0.07);
+            --err-b:      rgba(252,165,165,0.2);
+            --err-t:      #fca5a5;
+            --tog-bg:     #1e2d40;
+            --tog-knob:   #3b82f6;
+        }
+
+        *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
         body {
-            font-family: 'Vazirmatn', 'Vazir', sans-serif;
-            background: linear-gradient(135deg, #1e3c72, #2a5298);
+            font-family: 'Vazirmatn', sans-serif;
+            background: var(--bg);
             min-height: 100vh;
             display: flex;
             align-items: center;
             justify-content: center;
-            padding: 20px;
+            padding: 24px;
+            transition: background .4s;
         }
-        .login-card {
-            background: white;
-            border-radius: 24px;
-            padding: 40px;
+
+        body::before {
+            content: '';
+            position: fixed;
+            width: 600px; height: 600px;
+            border-radius: 50%;
+            background: radial-gradient(circle, rgba(59,130,246,0.09), transparent 65%);
+            top: 50%; left: 50%;
+            transform: translate(-50%,-50%);
+            pointer-events: none;
+        }
+
+        .card {
+            position: relative;
+            z-index: 1;
+            background: var(--card);
+            border: 1px solid var(--border);
+            border-radius: 28px;
+            padding: 48px 44px 40px;
             width: 100%;
-            max-width: 400px;
-            text-align: center;
-            box-shadow: 0 20px 40px rgba(0,0,0,0.2);
+            max-width: 420px;
+            box-shadow: var(--card-sh);
+            transition: background .4s, border-color .4s, box-shadow .4s;
+            animation: fadeUp .65s var(--ease) both;
         }
-        .login-icon { font-size: 50px; margin-bottom: 16px; }
-        h1 { font-size: 24px; margin-bottom: 8px; color: #1f2937; }
-        .sub { color: #6b7280; font-size: 14px; margin-bottom: 24px; }
-        .error {
-            background: #fee2e2;
-            color: #991b1b;
-            padding: 12px;
-            border-radius: 12px;
-            margin-bottom: 20px;
-            font-size: 14px;
-            text-align: right;
+        @keyframes fadeUp {
+            from { opacity: 0; transform: translateY(24px); }
+            to   { opacity: 1; transform: translateY(0); }
         }
-        .form-group { margin-bottom: 16px; text-align: right; }
-        .form-group label { display: block; margin-bottom: 8px; font-weight: 500; }
-        .form-control {
-            width: 100%;
-            padding: 12px;
-            border: 1px solid #e5e7eb;
-            border-radius: 12px;
-            font-size: 14px;
-            font-family: inherit;
+
+        .topbar {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 40px;
         }
-        .form-control:focus {
-            outline: none;
-            border-color: #2a5298;
-            box-shadow: 0 0 0 3px rgba(42,82,152,0.1);
-        }
-        button {
-            width: 100%;
-            padding: 12px;
-            background: #2a5298;
-            color: white;
-            border: none;
-            border-radius: 12px;
-            font-size: 16px;
-            font-weight: 600;
-            cursor: pointer;
-            transition: 0.2s;
-        }
-        button:hover {
-            background: #1e3c72;
-            transform: translateY(-2px);
-        }
+
         .back-link {
-            display: block;
-            margin-top: 20px;
-            color: #6366f1;
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            font-size: 12.5px;
+            font-weight: 600;
+            color: var(--txt-3);
             text-decoration: none;
+            transition: color .2s, transform .25s var(--ease);
+        }
+        .back-link:hover { color: var(--accent); transform: translateX(4px); }
+        .back-link svg {
+            width: 14px; height: 14px;
+            stroke: currentColor;
+            stroke-width: 2.2;
+            stroke-linecap: round; stroke-linejoin: round;
+            fill: none;
+        }
+
+        .tog {
+            display: flex;
+            align-items: center;
+            gap: 7px;
+            cursor: pointer;
+            user-select: none;
+        }
+        .tog-em { font-size: 14px; transition: transform .4s var(--ease); }
+        [data-theme="dark"] .tog-em { transform: rotate(-20deg); }
+        .tog-track {
+            width: 40px; height: 22px;
+            background: var(--tog-bg);
+            border-radius: 100px;
+            border: 1px solid var(--border);
+            position: relative;
+            transition: background .3s;
+        }
+        .tog-knob {
+            position: absolute;
+            width: 15px; height: 15px;
+            background: var(--tog-knob);
+            border-radius: 50%;
+            top: 2.5px; right: 2.5px;
+            box-shadow: 0 1px 4px rgba(0,0,0,0.2);
+            transition: transform .35s cubic-bezier(.34,1.56,.64,1), background .3s;
+        }
+        [data-theme="dark"] .tog-knob { transform: translateX(-18px); }
+
+        .header { margin-bottom: 32px; }
+        .header-icon {
+            width: 52px; height: 52px;
+            border-radius: 16px;
+            background: rgba(59,130,246,0.1);
+            display: flex; align-items: center; justify-content: center;
+            font-size: 22px;
+            margin-bottom: 18px;
+            transition: background .4s;
+        }
+        .header h1 {
+            font-size: 22px;
+            font-weight: 800;
+            letter-spacing: -.02em;
+            color: var(--txt-1);
+            margin-bottom: 5px;
+            transition: color .4s;
+        }
+        .header p {
+            font-size: 13.5px;
+            color: var(--txt-2);
+            transition: color .4s;
+        }
+
+        .error {
+            background: var(--err-bg);
+            border: 1px solid var(--err-b);
+            border-radius: 12px;
+            padding: 11px 14px;
+            margin-bottom: 22px;
+            font-size: 13px;
+            color: var(--err-t);
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            transition: background .4s, border-color .4s, color .4s;
+        }
+
+        .field { margin-bottom: 16px; }
+        .field label {
+            display: block;
+            font-size: 13px;
+            font-weight: 600;
+            color: var(--txt-1);
+            margin-bottom: 7px;
+            transition: color .4s;
+        }
+        .field input {
+            width: 100%;
+            padding: 12px 14px;
+            background: var(--bg);
+            border: 1.5px solid var(--border);
+            border-radius: 12px;
             font-size: 14px;
+            font-family: 'Vazirmatn', sans-serif;
+            color: var(--txt-1);
+            outline: none;
+            transition: border-color .22s, box-shadow .22s, background .4s, color .4s;
+        }
+        .field input::placeholder { color: var(--txt-3); }
+        .field input:hover  { border-color: var(--accent); }
+        .field input:focus  { border-color: var(--border-f); box-shadow: var(--shadow); }
+
+        .btn {
+            width: 100%;
+            margin-top: 8px;
+            padding: 13.5px;
+            background: var(--accent);
+            color: #fff;
+            border: none;
+            border-radius: 13px;
+            font-size: 15px;
+            font-weight: 700;
+            font-family: 'Vazirmatn', sans-serif;
+            cursor: pointer;
+            transition: background .25s, transform .28s var(--ease), box-shadow .28s;
+        }
+        .btn:hover {
+            background: var(--accent-h);
+            transform: translateY(-2px);
+            box-shadow: var(--btn-sh);
+        }
+        .btn:active { transform: translateY(0); box-shadow: none; }
+
+        .foot {
+            margin-top: 28px;
+            text-align: center;
+            font-size: 11.5px;
+            color: var(--txt-3);
+            transition: color .4s;
+        }
+
+        @media (max-width: 480px) {
+            .card { padding: 36px 28px 32px; border-radius: 22px; }
         }
     </style>
 </head>
 <body>
-<div class="login-card">
-    <div class="login-icon">📱</div>
-    <h1>پنل اپراتور</h1>
-    <p class="sub">ثبت اطلاعات میدانی</p>
+
+<div class="card">
+
+    <div class="topbar">
+        <a href="/" class="back-link">
+            <svg viewBox="0 0 24 24"><path d="M9 18l6-6-6-6"/></svg>
+            بازگشت
+        </a>
+        <div class="tog" id="tog" role="switch" tabindex="0" title="تم روشن/تاریک">
+            <span class="tog-em" id="togIco">☀️</span>
+            <div class="tog-track"><div class="tog-knob"></div></div>
+        </div>
+    </div>
+
+    <div class="header">
+        <div class="header-icon">👤</div>
+        <h1>پنل اپراتور</h1>
+        <p>ثبت اطلاعات میدانی</p>
+    </div>
 
     {% if error %}
-    <div class="error">⚠️ {{ error }}</div>
+    <div class="error">⚠️ <span>{{ error }}</span></div>
     {% endif %}
 
-    <form method="post">
+    <form method="post" novalidate>
         {% csrf_token %}
-        <div class="form-group">
+        <div class="field">
             <label>نام کاربری</label>
-            <input type="text" name="username" class="form-control" required autofocus>
+            <input type="text" name="username" placeholder="نام کاربری" required autofocus autocomplete="username">
         </div>
-        <div class="form-group">
+        <div class="field">
             <label>رمز عبور</label>
-            <input type="password" name="password" class="form-control" required>
+            <input type="password" name="password" placeholder="رمز عبور" required autocomplete="current-password">
         </div>
-        <button type="submit">ورود اپراتور</button>
+        <button type="submit" class="btn">ورود</button>
     </form>
-    <a href="/" class="back-link">← بازگشت به صفحه اصلی</a>
+
+    <div class="foot">سامانه مدیریت شهری &nbsp;·&nbsp; v ۲.۴.۱</div>
+
 </div>
+
+<script>
+(function(){
+    const html = document.documentElement;
+    const tog  = document.getElementById('tog');
+    const ico  = document.getElementById('togIco');
+    let dark   = localStorage.getItem('theme') === 'dark';
+
+    function set(d){
+        dark = d;
+        html.setAttribute('data-theme', d ? 'dark' : 'light');
+        tog.setAttribute('aria-checked', d);
+        ico.textContent = d ? '🌙' : '☀️';
+        localStorage.setItem('theme', d ? 'dark' : 'light');
+    }
+    set(dark);
+    tog.addEventListener('click', () => set(!dark));
+    tog.addEventListener('keydown', e => {
+        if(e.key===' '||e.key==='Enter'){ e.preventDefault(); set(!dark); }
+    });
+})();
+</script>
 </body>
 </html>
